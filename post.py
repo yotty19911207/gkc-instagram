@@ -115,7 +115,8 @@ def parse_when(entry):
 
 
 def due_entries(schedule, posted, now):
-    done = {p['post'] for p in posted}
+    # 失敗した記録に retry: true を付けると、もう一度投稿の対象になる
+    done = {p['post'] for p in posted if not (p.get('status') == 'failed' and p.get('retry'))}
     out = []
     for e in schedule:
         if not e.get('approved') or e['post'] in done:
