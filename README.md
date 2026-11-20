@@ -110,3 +110,10 @@ GitHub の定時実行は1日3回ほどしか動かず、深夜3時台に起動�
 - 入れ方：`mac/trigger.sh` を `~/Library/Application Support/gkc-instagram/` に、plist を `~/Library/LaunchAgents/` にコピーして `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.gkc.instagram-trigger.plist`
 - ログ：`~/Library/Logs/gkc-instagram-trigger.log`
 - 止め方：`launchctl bootout gui/$(id -u)/com.gkc.instagram-trigger`
+
+## 2026-11-13〜 自動投稿を停止中
+
+- 2026-11-13 に gkc_ht が「不正アクセスの可能性」でロックされ、投稿が失敗した。ロック中はポートフォリオからも見えなくなっていた。
+- 復旧後の 2026-11-20 14:10 に、手動起動で 03_first-timers を再投稿して成功した。
+- 数日様子を見てから再開を決める。それまで post.yml は無効、Mac の起動は `~/Library/LaunchAgents/com.gkc.instagram-trigger.plist.paused` に退避してある。
+- 再開するとき：`gh workflow enable post.yml`、plist の名前を戻して `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.gkc.instagram-trigger.plist`、schedule.json の未投稿分（04_log-20261105 など）の日付を決め直す。
