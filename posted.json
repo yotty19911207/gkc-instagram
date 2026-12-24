@@ -46,5 +46,11 @@
     "status": "published",
     "media_id": "18128130559946810",
     "published_at": "2026-12-24 21:57"
+  },
+  {
+    "post": "GKC1_koritsu-nyushi",
+    "scheduled": "2026-12-24 23:33",
+    "started_at": "2026-12-24 23:33",
+    "status": "publishing"
   }
 ]
