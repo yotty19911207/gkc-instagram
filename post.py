@@ -277,6 +277,11 @@ def main():
         check_account(os.environ['IG_ACCESS_TOKEN'], uid, ver)
         lim = api('GET', '%s/%s/content_publishing_limit' % (ver, uid), {}, os.environ['IG_ACCESS_TOKEN'])
         print('アカウント: %s / 投稿の上限の確認: %s' % (ACCOUNT, json.dumps(lim, ensure_ascii=False)))
+        tok = os.environ['IG_ACCESS_TOKEN']
+        d = api('GET', '%s/debug_token' % ver, {'input_token': tok}, tok).get('data', {})
+        exp = d.get('expires_at')
+        print('トークンの期限: %s / 権限: %s' % (
+            dt.datetime.fromtimestamp(exp, JST).strftime('%Y-%m-%d %H:%M') if exp else 'なし', ', '.join(d.get('scopes', []))))
         return
 
     schedule = load_json('schedule.json', [])

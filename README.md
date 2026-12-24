@@ -9,7 +9,7 @@
 |---|---|
 | 1件だけ止める | `schedule.json` のその予定を `"approved": false` にしてプッシュ |
 | 全部止める | GitHub の Actions → post → 右上「…」→ Disable workflow（コマンドは下） |
-| 完全にやめる | 全部止めたうえで、システムユーザー gkc_poster のトークンを取り消す |
+| 完全にやめる | 全部止めたうえで、システムユーザー gew_poster のトークンを取り消す |
 
 ```bash
 gh workflow disable post.yml --repo yotty19911207/gkc-instagram
@@ -107,14 +107,23 @@ cp mac/run_and_watch.py ~/Library/Application\ Support/gkc-instagram/ && cp mac/
 
 ## つなぎ方（最初の1回と、トークンを作り直すとき）
 
-- アプリ：gkc_poster（統合ログイン）／システムユーザー：gkc_poster
-- 権限：`instagram_basic`、`instagram_content_publish`、`pages_show_list`、`pages_read_engagement`、`business_management`
+- ビジネスポートフォリオ：ぐんまエデュワーク（@gkc_ht の「群馬県家庭教師センター」とは別）
+- アプリ：gew_poster（ユースケース「Instagramでメッセージとコンテンツを管理」）／システムユーザー：gew_poster（従業員）
+- 権限：`instagram_basic`、`instagram_content_publish` の2つだけ
 - Secret：`GEW_IG_USER_ID`、`GEW_IG_ACCESS_TOKEN`
 
-1. business.facebook.com/settings で、システムユーザー gkc_poster があるポートフォリオを開く
-2. 「アカウント」→「Instagramアカウント」→「追加」で @gunma_edu_work にログインしてつなぐ
-3. 「ユーザー」→「システムユーザー」→ gkc_poster →「アセットを割り当てる」で @gunma_edu_work を選ぶ
-4. 「新しいトークンを生成」→ アプリ gkc_poster → 有効期限「なし」→ 上の権限だけにチェック
-5. `python3 check_token.py` を動かし、アカウントIDとトークンを入れる（トークンは画面に出ず、そのまま Secret に入る）
+### 作り直すとき（60日ごと）
+
+トークンの期限は60日しか選べない（2026-12-24 時点）。14日前から7日ごとに、Mac からメールが届く。
+
+1. business.facebook.com/settings で「ぐんまエデュワーク」を開き、「ユーザー」→「システムユーザー」→ gew_poster
+2. 「トークンを生成」→ アプリ gew_poster → 期限60日 → 上の2つの権限だけを選ぶ
+3. `python3 check_token.py` を動かし、アカウントIDとトークンを入れる（画面には出ず、そのまま Secret に入る）。IDは「Instagramアカウント」で @gunma_edu_work を選んだときのURLの `selected_asset_id`
+4. `gh workflow run verify.yml` で、GitHub からもつながるかと、新しい期限を確かめる
+
+### 最初の1回だけ
+
+1. 「アカウント」→「Instagramアカウント」→「追加」で @gunma_edu_work をつなぐ
+2. gew_poster の「アセットを割り当てる」で、**アプリ gew_poster と @gunma_edu_work の両方**を割り当てる。忘れると `does not exist` になる（トークンは割り当てた後に作る）
 
 トークンはチャットやファイルに貼らない。

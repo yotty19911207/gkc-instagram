@@ -26,6 +26,29 @@ def get(path, params, token):
             return False, str(e.code)
 
 
+def diagnose(token):
+    """つながらない原因を絞る（読み取りだけ。トークンは表示しない）。"""
+    print('--- 診断 ---')
+    ok, me = get('me', {'fields': 'id,name'}, token)
+    print('トークンの持ち主: %s' % ('%s（%s）' % (me.get('name'), me.get('id')) if ok else 'NG（%s）' % me))
+    ok, d = get('debug_token', {'input_token': token}, token)
+    if ok:
+        d = d.get('data', {})
+        print('アプリ: %s / 種類: %s / 有効: %s / 期限: %s' % (
+            d.get('application'), d.get('type'), d.get('is_valid'), d.get('expires_at') or 'なし'))
+        print('権限: %s' % (', '.join(d.get('scopes', [])) or 'なし'))
+        for g in d.get('granular_scopes', []):
+            print('  %s の対象: %s' % (g.get('scope'), ', '.join(map(str, g.get('target_ids', []))) or '指定なし'))
+    else:
+        print('トークンの詳細: NG（%s）' % d)
+    if me and isinstance(me, dict):
+        ok, a = get('%s/assigned_instagram_accounts' % me.get('id'), {'fields': 'id,username'}, token)
+        print('割り当て済みのInstagram: %s' % (
+            (', '.join('@%s（%s）' % (x.get('username'), x.get('id')) for x in a.get('data', [])) or 'なし') if ok
+            else '確認できず（%s）' % a))
+    print('------------')
+
+
 def main():
     ig_id = input('@%s のInstagramアカウントID（数字）を貼り付けて Enter: ' % ACCOUNT).strip()
     if not ig_id.isdigit():
@@ -34,7 +57,8 @@ def main():
     ok, res = get(ig_id, {'fields': 'username'}, token)
     print('アカウント: %s' % ('@' + res.get('username', '?') if ok else 'NG（%s）' % res))
     if not ok or res.get('username') != ACCOUNT:
-        raise SystemExit('@%s につながりませんでした。上の行を Claude に伝えてください（トークンは伝えない）。' % ACCOUNT)
+        diagnose(token)
+        raise SystemExit('@%s につながりませんでした。「アカウント」から下の表示を Claude に伝えてください（トークンは伝えない）。' % ACCOUNT)
     ok, lim = get(ig_id + '/content_publishing_limit', {}, token)
     print('投稿の権限: %s' % ('OK' if ok else 'NG（%s）' % lim))
     if not ok:

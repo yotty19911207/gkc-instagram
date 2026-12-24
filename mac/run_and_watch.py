@@ -7,8 +7,10 @@ launchd（com.gew.instagram-trigger.plist）が毎日 20:05 と 21:35 に呼ぶ�
   python3 run_and_watch.py --test-mail  メールが届くかだけ確かめる
 
 ・Mac が寝ていた間に GitHub 側だけで動いて失敗した分も、次に動いたときに知らせる
+・トークンは60日で切れるので、14日前から7日ごとに知らせる（登録し直した日から自動で数え直す）
 ・メールの設定は ~/shopify-tools/.env の MAIL_USER / MAIL_APP_PASSWORD を読む（ここには書かない）
 """
+import datetime as dt
 import json, os, smtplib, subprocess, sys, time
 from email.mime.text import MIMEText
 
@@ -16,6 +18,8 @@ REPO = 'yotty19911207/gkc-instagram'
 GH = os.path.expanduser('~/.local/bin/gh')
 ENV = os.path.expanduser('~/shopify-tools/.env')
 STATE = os.path.expanduser('~/Library/Application Support/gkc-instagram/last_run.json')
+EXPIRY = os.path.expanduser('~/Library/Application Support/gkc-instagram/expiry_mail.json')
+TOKEN_DAYS, WARN_DAYS = 60, 14              # トークンの寿命と、何日前から知らせるか（7日ごと）
 README = 'https://github.com/%s#readme' % REPO
 
 
@@ -41,6 +45,35 @@ def new_failures(items, last_id):
             and r['conclusion'] not in ('success', 'skipped', 'cancelled')]
 
 
+def token_deadline(secrets):
+    """Secret を入れた日＋60日。入れ直せば自動で延びる"""
+    for s in secrets:
+        if s['name'] == 'GEW_IG_ACCESS_TOKEN':
+            return dt.date.fromisoformat(s['updatedAt'][:10]) + dt.timedelta(days=TOKEN_DAYS)
+    return None
+
+
+def should_warn(today, deadline, last_sent):
+    if deadline is None or (deadline - today).days > WARN_DAYS:
+        return False
+    return last_sent is None or (today - last_sent).days >= 7
+
+
+def warn_expiry(today):
+    deadline = token_deadline(json.loads(gh('secret', 'list', '--repo', REPO, '--json', 'name,updatedAt')))
+    last = None
+    if os.path.exists(EXPIRY):
+        with open(EXPIRY) as f:
+            last = dt.date.fromisoformat(json.load(f)['sent'])
+    if not should_warn(today, deadline, last):
+        return
+    mail('【要対応】エデュワークのインスタのトークンが %d/%d ごろ切れます' % (deadline.month, deadline.day),
+         'トークンを作り直して登録してください（5分ほど）。切れると自動投稿が止まります。\n\n手順（つなぎ方の「作り直すとき」）: %s' % README)
+    with open(EXPIRY, 'w') as f:
+        json.dump({'sent': today.isoformat()}, f)
+    log('トークンの期限を知らせました')
+
+
 def mail(subject, body):
     env = {}
     with open(ENV, encoding='utf-8') as f:
@@ -64,6 +97,10 @@ def main():
         if subprocess.run(['curl', '-s', '-o', '/dev/null', '--max-time', '5', 'https://api.github.com']).returncode == 0:
             break
         time.sleep(10)
+    try:
+        warn_expiry(dt.date.today())
+    except Exception as e:                   # 期限の確認でつまずいても、投稿は進める
+        log('トークンの期限を確かめられませんでした: %s' % e)
     try:
         before = max([r['databaseId'] for r in runs()] or [0])
         last = before
