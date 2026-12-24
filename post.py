@@ -31,7 +31,9 @@ JST = dt.timezone(dt.timedelta(hours=9))
 GRAPH = 'https://' + os.environ.get('IG_GRAPH_HOST', 'graph.facebook.com')
 WINDOW = dt.timedelta(hours=24)        # 予定時刻からこの時間を過ぎたものは投稿しない（古い予定が急に出ないように）
 POST_HOURS = range(9, 24)               # 投稿してよい時間帯（日本時間 9:00〜23:59）。深夜・早朝に出さない
-ACCOUNT = 'gunma_edu_work'            # 投稿先。これ以外のアカウントには出さない
+ACCOUNT = os.environ.get('IG_ACCOUNT') or 'gunma_edu_work'   # 投稿先。これ以外のアカウントには出さない
+if ACCOUNT not in ('gunma_edu_work', 'gkc_ht'):
+    raise SystemExit('知らない投稿先です: %s' % ACCOUNT)
 VIDEO = 'video.mp4'
 MAX_VIDEO = 95 * 1024 * 1024           # GitHub に置けるファイルの上限（100MB）より少し小さく
 MAX_ITEMS = 20                         # カルーセルの上限（Meta の仕様）
