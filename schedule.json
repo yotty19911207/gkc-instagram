@@ -110,5 +110,69 @@
     "post": "GKC4_private-hs-cost",
     "approved": true,
     "memo": "ご家庭向け：私立高校の学費、いまはどれくらい？（2026-12-24 承認）"
+  },
+  {
+    "account": "gkc_ht",
+    "date": "2027-01-06",
+    "time": "20:00",
+    "post": "GKC05_private-exam-eve",
+    "approved": true,
+    "memo": "ご家庭向け：私立入試の前日（2026-12-25 承認）"
+  },
+  {
+    "account": "gkc_ht",
+    "date": "2027-01-10",
+    "time": "20:00",
+    "post": "GKC06_juku-or-tutor",
+    "approved": true,
+    "memo": "ご家庭向け：塾と家庭教師（2026-12-25 承認）"
+  },
+  {
+    "account": "gkc_ht",
+    "date": "2027-01-13",
+    "time": "20:00",
+    "post": "GKC07_interview-sheet",
+    "approved": true,
+    "memo": "ご家庭向け：インタビューシート（2026-12-25 承認）"
+  },
+  {
+    "account": "gkc_ht",
+    "date": "2027-01-17",
+    "time": "20:00",
+    "post": "GKC08_after-private-pass",
+    "approved": true,
+    "memo": "ご家庭向け：私立合格のあと（2026-12-25 承認）"
+  },
+  {
+    "account": "gkc_ht",
+    "date": "2027-01-20",
+    "time": "20:00",
+    "post": "GKC09_ikkanko",
+    "approved": true,
+    "memo": "ご家庭向け：中高一貫校（2026-12-25 承認）"
+  },
+  {
+    "account": "gkc_ht",
+    "date": "2027-01-24",
+    "time": "20:00",
+    "post": "GKC10_math-q1",
+    "approved": true,
+    "memo": "ご家庭向け：数学は大問1から（2026-12-25 承認）"
+  },
+  {
+    "account": "gkc_ht",
+    "date": "2027-01-27",
+    "time": "20:00",
+    "post": "GKC11_change-school",
+    "approved": true,
+    "memo": "ご家庭向け：志願先変更（2026-12-25 承認）"
+  },
+  {
+    "account": "gkc_ht",
+    "date": "2027-01-31",
+    "time": "20:00",
+    "post": "GKC12_workbook-3laps",
+    "approved": true,
+    "memo": "ご家庭向け：学校ワークは3周（2026-12-25 承認）"
   }
 ]
