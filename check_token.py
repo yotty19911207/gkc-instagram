@@ -1,18 +1,20 @@
 # -*- coding: utf-8 -*-
 """
-アクセストークンが @gkc_ht に使えるかを確かめる（投稿はしない。読み取りだけ）。
-トークンは画面に表示されない入力欄で聞く。ファイルにも残さない。
+アクセストークンで @gunma_edu_work に投稿できるかを確かめ、そのまま GitHub の Secret に入れる（投稿はしない）。
+トークンは画面に表示されない入力欄で聞く。ファイルにも画面にも残さない。
 
   python3 check_token.py
 """
-import getpass, json, urllib.error, urllib.parse, urllib.request
+import getpass, json, os, shutil, subprocess, urllib.error, urllib.parse, urllib.request
 
-IG_ID = '17841460361749613'   # Meta の画面に表示された gkc_ht のID
-VER = 'v27.0'
+ACCOUNT = 'gunma_edu_work'
+REPO = 'yotty19911207/gkc-instagram'
+HOST, VER = 'graph.facebook.com', 'v27.0'
+GH = shutil.which('gh') or os.path.expanduser('~/.local/bin/gh')
 
 
-def get(host, path, params, token):
-    url = 'https://%s/%s/%s?%s' % (host, VER, path, urllib.parse.urlencode(dict(params, access_token=token)))
+def get(path, params, token):
+    url = 'https://%s/%s/%s?%s' % (HOST, VER, path, urllib.parse.urlencode(dict(params, access_token=token)))
     try:
         with urllib.request.urlopen(url, timeout=30) as r:
             return True, json.loads(r.read().decode())
@@ -24,19 +26,25 @@ def get(host, path, params, token):
             return False, str(e.code)
 
 
-token = getpass.getpass('アクセストークンを貼り付けて Enter（画面には出ません）: ').strip()
-ok_hosts = []
-for host in ('graph.facebook.com', 'graph.instagram.com'):
-    ok, res = get(host, IG_ID, {'fields': 'username'}, token)
-    print('[%s] アカウント: %s' % (host, res.get('username') if ok else 'NG（%s）' % res))
-    if ok:
-        ok2, lim = get(host, IG_ID + '/content_publishing_limit', {}, token)
-        print('[%s] 投稿の上限の確認: %s' % (host, json.dumps(lim, ensure_ascii=False) if ok2 else 'NG（%s）' % lim))
-        if res.get('username') == 'gkc_ht' and ok2:
-            ok_hosts.append(host)
+def main():
+    ig_id = input('@%s のInstagramアカウントID（数字）を貼り付けて Enter: ' % ACCOUNT).strip()
+    if not ig_id.isdigit():
+        raise SystemExit('数字だけのIDを入れてください（トークンは次に聞きます）')
+    token = getpass.getpass('アクセストークンを貼り付けて Enter（画面には出ません）: ').strip()
+    ok, res = get(ig_id, {'fields': 'username'}, token)
+    print('アカウント: %s' % ('@' + res.get('username', '?') if ok else 'NG（%s）' % res))
+    if not ok or res.get('username') != ACCOUNT:
+        raise SystemExit('@%s につながりませんでした。上の行を Claude に伝えてください（トークンは伝えない）。' % ACCOUNT)
+    ok, lim = get(ig_id + '/content_publishing_limit', {}, token)
+    print('投稿の権限: %s' % ('OK' if ok else 'NG（%s）' % lim))
+    if not ok:
+        raise SystemExit('投稿の権限がありません。上の行を Claude に伝えてください（トークンは伝えない）。')
+    if input('GitHub の Secret に入れますか？ [y/N]: ').strip().lower() != 'y':
+        raise SystemExit('入れずに終わりました')
+    for name, value in (('GEW_IG_USER_ID', ig_id), ('GEW_IG_ACCESS_TOKEN', token)):
+        subprocess.run([GH, 'secret', 'set', name, '--repo', REPO], input=value, text=True, check=True)
+    print('入れました。Claude に「トークンを入れた」と伝えてください。')
 
-print()
-if ok_hosts:
-    print('使えます。IG_GRAPH_HOST は %s にしてください。' % ok_hosts[0])
-else:
-    print('このトークンでは投稿できないようです。上の NG の理由を Claude に伝えてください（トークンそのものは伝えない）。')
+
+if __name__ == '__main__':
+    main()

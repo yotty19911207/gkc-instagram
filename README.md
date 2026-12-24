@@ -1,119 +1,120 @@
-# gkc-instagram：@gkc_ht の予約投稿
+# gkc-instagram：@gunma_edu_work の予約投稿
 
-群馬県家庭教師センターのインスタ（@gkc_ht）に、決めた日時に自動で投稿する仕組み。
-GitHub Actions が日本時間の9〜23時に1時間に2回（17分・47分）動き、`schedule.json` で時間が来た投稿を Instagram API（graph.facebook.com）で出す。
-トークンは、ビジネスポートフォリオ「群馬県家庭教師センター」のシステムユーザー gkc_poster のもの（無期限）。
+先生向けサイト「ぐんまエデュワーク」のインスタ（@gunma_edu_work）に、承認済みの投稿を決めた日時に自動で出す仕組み。
+2026-11 までは @gkc_ht 用だった（リポジトリ名はそのまま）。**今は @gunma_edu_work 以外には出さない。**
+
+## 止め方
+
+| したいこと | やり方 |
+|---|---|
+| 1件だけ止める | `schedule.json` のその予定を `"approved": false` にしてプッシュ |
+| 全部止める | GitHub の Actions → post → 右上「…」→ Disable workflow（コマンドは下） |
+| 完全にやめる | 全部止めたうえで、システムユーザー gkc_poster のトークンを取り消す |
+
+```bash
+gh workflow disable post.yml --repo yotty19911207/gkc-instagram
+```
+
+止めている間も Mac の起動が残っていると「起動できません」のメールが届く。長く止めるときは Mac 側も止める：
+
+```bash
+launchctl bootout gui/$(id -u)/com.gew.instagram-trigger
+```
+
+## 再開のしかた
+
+1. アプリの「設定」→「アカウントステータス」で、警告やロックがないことを確かめる
+2. `schedule.json` の日付を先の日時に直す（24時間以上過ぎた予定は出ず、「出し忘れ」として通知される）
+3. verify を動かして、つながっているかを確かめる（投稿はしない）
+4. workflow と Mac の起動を戻す
+
+```bash
+gh workflow run verify.yml --repo yotty19911207/gkc-instagram
+```
+
+```bash
+gh workflow enable post.yml --repo yotty19911207/gkc-instagram
+```
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.gew.instagram-trigger.plist
+```
+
+## 失敗のメールが届いたら
+
+1. **先にアプリで、本当に出ていないかを見る**（出たあとの通信で失敗した場合、やり直すと二重になる）
+2. メールのリンクから Actions のログを見る
+3. 直し方
+   - `status: failed`：出ていなければ、`posted.json` のその記録に `"retry": true` を足し、`schedule.json` の日時を入れ直す
+   - `status: missed`（予定から24時間たっても出ていない）：`schedule.json` の日時を入れ直すだけでよい
+   - `status: publishing` のまま：途中で止まった。出ていなければ `failed` に書き換えて `"retry": true` を足す
+   - 「投稿先が @… ではなく」：Secret が別のアカウントのもの。`check_token.py` で入れ直す
+   - `does not exist` / `missing permissions`：アカウントのロックか、トークンの割り当てが外れた。**やり直さず、まずアプリで状態を見る**
 
 ## しくみ
 
 ```
-posts/<投稿ID>/01.jpg, 02.jpg, …   カルーセルの画像（JPEGのみ。1080×1350）
-posts/<投稿ID>/caption.txt          キャプション
-schedule.json                        いつ、どの投稿を出すか。approved が true のものだけ出る
-posted.json                          投稿した記録（Actions が書き込む。手で消さない）
-post.py                              投稿スクリプト（標準ライブラリだけ）
-.github/workflows/post.yml           予約投稿（1時間に2回）
-check_token.py                       トークンが gkc_ht に使えるかを確かめる（読み取りだけ）
+posts/<投稿ID>/video.mp4 + caption.txt        リール（MP4、H.264/HEVC、+faststart、95MBまで）
+posts/<投稿ID>/01.jpg, 02.jpg, … + caption.txt  カルーセル（JPEG、1080×1350、20枚まで）
+schedule.json    いつ、どこに、どれを出すか（account・approved が条件を満たすものだけ）
+posted.json      投稿した記録（Actions が書き込む）
+post.py          投稿スクリプト（標準ライブラリだけ）
+check_token.py   トークンを確かめて Secret に入れる
+mac/             Mac から毎日 20:05 と 21:35 に起動し、失敗をメールする
+tests/           python3 -m unittest discover tests
 ```
 
-安全のための決まり：
-- `approved` が `true` の予定しか出ない。内容を確認してから `true` にする
-- 予定時刻から24時間を過ぎた予定は出さない（止まっていた後に、古い投稿がまとめて出ないように）
-- 1回の実行で出すのは1件だけ
-- API を呼ぶ前に `posted.json` に「投稿中」を記録して保存する。二重投稿を防ぐため
-- 失敗した投稿は自動でやり直さない。GitHub から失敗のメールが届くので、原因を見てから、`posted.json` のその行を消して日時を入れ直す
+予定の書き方（`thumb_ms` はリールの表紙にする位置、ミリ秒。省略すると先頭）：
 
-**このリポジトリは公開（public）にする。** Instagram が画像を取りに来られるように、画像を公開URL（raw.githubusercontent.com）に置く必要があるため。投稿前の画像とキャプションも見える状態になるので、生徒やご家庭が分かる内容は絶対に入れない（どのみち公開する内容だけを置く）。トークンは GitHub の Secret に入れるので、公開されない。
+```json
+{"account": "gunma_edu_work", "date": "2027-01-05", "time": "20:00", "post": "EW5_hoshino-short3", "approved": true, "thumb_ms": 1000}
+```
 
-## 初期設定（最初の1回だけ）
+安全のための決まり
+- `account` が `gunma_edu_work` で `approved` が `true` の予定しか出ない
+- 出す直前に API でアカウント名を確かめ、違えば何もしない
+- 1回の実行で1件だけ。日本時間 9〜23時だけ。予定から24時間を過ぎたら出さない
+- API を呼ぶ前に「投稿中」と記録する（二重投稿を防ぐ）。失敗しても自動ではやり直さない
+- 最初は週1本。急に増やさない（@gkc_ht は 2026-11-13 にロックされた）
 
-2026-11-05 時点の構成：
-- Meta のアプリ：gkc_poster（ユースケース「Instagramでメッセージとコンテンツを管理」、統合ログイン）
-- ビジネスポートフォリオ：群馬県家庭教師センター（ID 1678479983877882）。Serendute とは別
-- Facebookページ：群馬県家庭教師センター（新）（ID 1340459959160464）。@gkc_ht はこのページにリンク
-- Instagram：@gkc_ht（ID 17841460361749613）
-- システムユーザー：gkc_poster
+**このリポジトリは公開。** 承認された投稿だけを入れる。未承認の下書き、生徒・ご家庭・先生の個人や案件が分かる情報、トークンは入れない。下書きは手元の `先生募集/予約待ち/` に置く。
 
-### 1. システムユーザーにアセットを割り当てる
+## ふだんの使い方
 
-business.facebook.com/settings（左上が「群馬県家庭教師センター」）→「ユーザー」→「システムユーザー」→ gkc_poster →「アセットを割り当てる」
-- Facebookページ「群馬県家庭教師センター（新）」：フルコントロール
-- Instagramアカウント @gkc_ht：出てくれば、同じように割り当てる
+1. 手元の `予約待ち/` に動画か画像とキャプションを用意し、内容を確認する
+2. 承認したら `posts/` に移し、`schedule.json` に足す
+3. `python3 post.py --check` で確かめてからプッシュする
 
-### 2. トークンを作る
+出る日時の確認（投稿はしない）：
 
-同じ画面の「新しいトークンを生成」で、アプリ gkc_poster を選び、次の権限にチェックする。
-- `instagram_basic`、`instagram_content_publish`（投稿に必要）
-- `pages_show_list`、`pages_read_engagement`、`business_management`（ページ経由で @gkc_ht を見るのに必要）
+```bash
+python3 post.py --dry-run --now 2027-01-05T20:05
+```
 
-広告・メッセージ・コメントの権限は、投稿には要らないので付けない（漏れたときの被害を小さくするため）。
+## 起動のしくみ
+
+GitHub の定時実行は遅れや抜けが多いので、Mac の launchd からも起動する（`mac/run_and_watch.py`）。
+- Mac が寝ていたら、起きたときに動く。電源が切れていれば GitHub の定時実行に任せる
+- 失敗のメールは Mac が送る。GitHub からのメールが届くかは確認できていない（2026-12-24）
+- Mac が動いていない間の失敗は、次に Mac が動いたときに届く
+- ログ：`~/Library/Logs/gew-instagram-trigger.log`
+
+入れ方：
+
+```bash
+cp mac/run_and_watch.py ~/Library/Application\ Support/gkc-instagram/ && cp mac/com.gew.instagram-trigger.plist ~/Library/LaunchAgents/
+```
+
+## つなぎ方（最初の1回と、トークンを作り直すとき）
+
+- アプリ：gkc_poster（統合ログイン）／システムユーザー：gkc_poster
+- 権限：`instagram_basic`、`instagram_content_publish`、`pages_show_list`、`pages_read_engagement`、`business_management`
+- Secret：`GEW_IG_USER_ID`、`GEW_IG_ACCESS_TOKEN`
+
+1. business.facebook.com/settings で、システムユーザー gkc_poster があるポートフォリオを開く
+2. 「アカウント」→「Instagramアカウント」→「追加」で @gunma_edu_work にログインしてつなぐ
+3. 「ユーザー」→「システムユーザー」→ gkc_poster →「アセットを割り当てる」で @gunma_edu_work を選ぶ
+4. 「新しいトークンを生成」→ アプリ gkc_poster → 有効期限「なし」→ 上の権限だけにチェック
+5. `python3 check_token.py` を動かし、アカウントIDとトークンを入れる（トークンは画面に出ず、そのまま Secret に入る）
+
 トークンはチャットやファイルに貼らない。
-
-### 3. 確かめてから GitHub に入れる
-
-```bash
-python3 check_token.py
-```
-
-「使えます。IG_GRAPH_HOST は graph.facebook.com」と出たら：
-
-```bash
-gh secret set IG_ACCESS_TOKEN --repo yotty19911207/gkc-instagram
-```
-
-```bash
-gh secret set IG_USER_ID --repo yotty19911207/gkc-instagram --body 17841460361749613
-```
-
-### 4. 古いトークンを取り消す
-
-前に作ったトークンをチャットなどに貼ってしまった場合は、新しいトークンを作るだけでは古いものが使えなくならないことがある。
-システムユーザー gkc_poster の画面の「トークンを取り消す」で、古いトークンを取り消す（新しいトークンを入れた後で）。
-
-### 5. 動作を確かめる
-
-GitHub の「Actions」→「post」→「Run workflow」。予定がなければ「投稿する予定はありません」で終わる。
-
-## ふだんの運用（毎週）
-
-1. Claude に翌週分の投稿（画像とキャプション）を作ってもらう。`posts/` に入り、`schedule.json` に `approved: false` で追加される
-2. 画像とキャプションを確認する
-3. 問題なければ `approved` を `true` にしてコミット・プッシュ（Claude に「承認」と伝えればやってもらえる）
-4. 投稿された後、必要ならアプリでプロフィールへの固定などをする
-
-手元での確認：
-
-```bash
-python3 post.py --check
-```
-
-```bash
-python3 post.py --dry-run --now 2026-11-09T19:05
-```
-
-## 投稿を止めたいとき
-
-- 1件だけ止める：`schedule.json` のその予定を `approved: false` にしてプッシュ
-- 全部止める：GitHub の「Actions」→「post」→「…」→「Disable workflow」
-
-## 定時実行が動かないとき
-
-GitHub の定時実行（schedule）は、混雑時に遅れたり飛ばされたりする。2026-11-05 は一度も動かず、19:00 の投稿を 20:25 に手動で出した。
-- 予定の時刻を過ぎても出ていなければ、`gh workflow run post.yml` で手動起動する（予定から24時間以内なら出る）
-- `gh run list --workflow post.yml` で、event が `schedule` の実行があるかを確かめる
-
-## Mac からの起動（2026-11-10〜）
-
-GitHub の定時実行は1日3回ほどしか動かず、深夜3時台に起動することもあった。そのため：
-- post.py は日本時間 9〜23時だけ投稿する（それ以外の時間に起動しても何もしない）
-- Mac の launchd が毎日 19:05 と 21:05 に `gh workflow run post.yml` を叩く（`mac/`）。Mac が起きていないと動かないので、そのときは GitHub の定時実行に任せる
-- 入れ方：`mac/trigger.sh` を `~/Library/Application Support/gkc-instagram/` に、plist を `~/Library/LaunchAgents/` にコピーして `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.gkc.instagram-trigger.plist`
-- ログ：`~/Library/Logs/gkc-instagram-trigger.log`
-- 止め方：`launchctl bootout gui/$(id -u)/com.gkc.instagram-trigger`
-
-## 2026-11-13〜 自動投稿を停止中
-
-- 2026-11-13 に gkc_ht が「不正アクセスの可能性」でロックされ、投稿が失敗した。ロック中はポートフォリオからも見えなくなっていた。
-- 復旧後の 2026-11-20 14:10 に、手動起動で 03_first-timers を再投稿して成功した。
-- 数日様子を見てから再開を決める。それまで post.yml は無効、Mac の起動は `~/Library/LaunchAgents/com.gkc.instagram-trigger.plist.paused` に退避してある。
-- 再開するとき：`gh workflow enable post.yml`、plist の名前を戻して `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.gkc.instagram-trigger.plist`、schedule.json の未投稿分（04_log-20261105 など）の日付を決め直す。

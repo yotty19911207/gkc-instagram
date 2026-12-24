@@ -1,5 +1,6 @@
 [
   {
+    "account": "gkc_ht",
     "date": "2026-11-05",
     "time": "14:09",
     "post": "01_renewal",
@@ -7,6 +8,7 @@
     "memo": "リニューアルのごあいさつ（テストを兼ねて手動実行で投稿。投稿後、プロフィールに固定する）"
   },
   {
+    "account": "gkc_ht",
     "date": "2026-11-05",
     "time": "19:00",
     "post": "05_hiring-maebashi-exam",
@@ -14,6 +16,7 @@
     "memo": "先生募集（前橋市・高校受験生）。案件No.0186をぼかしたもの。決まったらアーカイブする"
   },
   {
+    "account": "gkc_ht",
     "date": "2026-11-11",
     "time": "19:00",
     "post": "02_reward",
@@ -21,6 +24,7 @@
     "memo": "時給2,000円、何が含まれる？"
   },
   {
+    "account": "gkc_ht",
     "date": "2026-11-20",
     "time": "14:09",
     "post": "03_first-timers",
@@ -28,10 +32,43 @@
     "memo": "勉強に自信がなくても、家庭教師はできる？（11/13はアカウントのロックで失敗。11/20に手動で起動して再投稿）"
   },
   {
+    "account": "gkc_ht",
     "date": "2026-11-16",
     "time": "19:00",
     "post": "04_log-20261105",
+    "approved": false,
+    "memo": "代表の運営ログ 11/5（木）（未投稿。@gkc_ht の自動投稿はやめたので出さない）"
+  },
+  {
+    "account": "gunma_edu_work",
+    "date": "2027-01-05",
+    "time": "20:00",
+    "post": "EW5_hoshino-short3",
     "approved": true,
-    "memo": "代表の運営ログ 11/5（木）"
+    "memo": "先生インタビューのリール：初めての家庭教師（2026-12-24 承認）"
+  },
+  {
+    "account": "gunma_edu_work",
+    "date": "2027-01-12",
+    "time": "20:00",
+    "post": "EW6_hoshino-short2",
+    "approved": true,
+    "memo": "先生インタビューのリール：高校受験の経験がなくても（2026-12-24 承認）"
+  },
+  {
+    "account": "gunma_edu_work",
+    "date": "2027-01-19",
+    "time": "20:00",
+    "post": "EW7_hoshino-short4",
+    "approved": true,
+    "memo": "先生インタビューのリール：生徒さんと打ち解けるコツ（2026-12-24 承認）"
+  },
+  {
+    "account": "gunma_edu_work",
+    "date": "2027-01-26",
+    "time": "20:00",
+    "post": "EW8_hoshino-short1",
+    "approved": true,
+    "memo": "先生インタビューのリール：迷っている大学生へ（2026-12-24 承認）"
   }
 ]

@@ -25,8 +25,8 @@ jobs:
 
       - name: 時間が来た投稿を出す
         env:
-          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.GEW_IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.GEW_IG_USER_ID }}
           IG_GRAPH_HOST: ${{ vars.IG_GRAPH_HOST || 'graph.facebook.com' }}
           IMAGE_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
           COMMIT_HOOK: >-
