@@ -130,6 +130,9 @@ cp mac/run_and_watch.py ~/Library/Application\ Support/gkc-instagram/ && cp mac/
 
 ## @gkc_ht（ご家庭向け）
 
-- `post-gkc.yml` を手動で動かしたときだけ投稿する。定時には動かない。`schedule.json` の `account` は `gkc_ht` にする
-- 確認だけ：`gh workflow run post-gkc.yml -f mode=verify`／投稿：`gh workflow run post-gkc.yml -f mode=post`
-- Secret は `IG_USER_ID`、`IG_ACCESS_TOKEN`（ポートフォリオ「群馬県家庭教師センター」の gkc_poster）。**トークンの期限は 2027-01-04 14:06**
+- `post-gkc.yml` が、日本時間 20〜23時に `schedule.json` の `account` が `gkc_ht` の投稿を出す。Mac からも 20:05 と 21:35 に起動する
+- 確認だけ：`gh workflow run post-gkc.yml -f mode=verify`
+- 止める：`gh workflow disable post-gkc.yml`（Mac からは「起動できません」のメールが届く）。1件だけ止めるなら `approved` を false にする
+- 再開：`gh workflow enable post-gkc.yml`。24時間を過ぎた予定は出ないので、日時を入れ直す
+- Secret は `IG_USER_ID`、`IG_ACCESS_TOKEN`（ポートフォリオ「群馬県家庭教師センター」のシステムユーザー gkc_poster）。**今のトークンの期限は 2027-01-04 14:06**
+- 作り直すとき：「作り直すとき」と同じ手順で、ポートフォリオ「群馬県家庭教師センター」の gkc_poster を使い、`python3 check_token.py gkc` で入れる

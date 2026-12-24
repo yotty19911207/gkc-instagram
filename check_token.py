@@ -1,13 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-アクセストークンで @gunma_edu_work に投稿できるかを確かめ、そのまま GitHub の Secret に入れる（投稿はしない）。
+アクセストークンで投稿できるかを確かめ、そのまま GitHub の Secret に入れる（投稿はしない）。
 トークンは画面に表示されない入力欄で聞く。ファイルにも画面にも残さない。
 
-  python3 check_token.py
+  python3 check_token.py        @gunma_edu_work（ぐんまエデュワーク）用
+  python3 check_token.py gkc    @gkc_ht（群馬県家庭教師センター）用
 """
-import getpass, json, os, shutil, subprocess, urllib.error, urllib.parse, urllib.request
+import getpass, json, os, shutil, subprocess, sys, urllib.error, urllib.parse, urllib.request
 
-ACCOUNT = 'gunma_edu_work'
+GKC = sys.argv[1:] == ['gkc']
+if sys.argv[1:] and not GKC:
+    raise SystemExit('使い方: python3 check_token.py または python3 check_token.py gkc')
+ACCOUNT, PREFIX = ('gkc_ht', '') if GKC else ('gunma_edu_work', 'GEW_')
 REPO = 'yotty19911207/gkc-instagram'
 HOST, VER = 'graph.facebook.com', 'v27.0'
 GH = shutil.which('gh') or os.path.expanduser('~/.local/bin/gh')
@@ -65,7 +69,7 @@ def main():
         raise SystemExit('投稿の権限がありません。上の行を Claude に伝えてください（トークンは伝えない）。')
     if input('GitHub の Secret に入れますか？ [y/N]: ').strip().lower() != 'y':
         raise SystemExit('入れずに終わりました')
-    for name, value in (('GEW_IG_USER_ID', ig_id), ('GEW_IG_ACCESS_TOKEN', token)):
+    for name, value in ((PREFIX + 'IG_USER_ID', ig_id), (PREFIX + 'IG_ACCESS_TOKEN', token)):
         subprocess.run([GH, 'secret', 'set', name, '--repo', REPO], input=value, text=True, check=True)
     print('入れました。Claude に「トークンを入れた」と伝えてください。')
 

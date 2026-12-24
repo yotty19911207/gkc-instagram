@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Mac から予約投稿の workflow を起動し、失敗していたら自分宛てにメールで知らせる。
+Mac から予約投稿の workflow（GEW と GKC）を順に起動し、失敗していたら自分宛てにメールで知らせる。
 launchd（com.gew.instagram-trigger.plist）が毎日 20:05 と 21:35 に呼ぶ。
 
   python3 run_and_watch.py              起動して結果を見る
@@ -20,6 +20,8 @@ ENV = os.path.expanduser('~/shopify-tools/.env')
 STATE = os.path.expanduser('~/Library/Application Support/gkc-instagram/last_run.json')
 EXPIRY = os.path.expanduser('~/Library/Application Support/gkc-instagram/expiry_mail.json')
 TOKEN_DAYS, WARN_DAYS = 60, 14              # トークンの寿命と、何日前から知らせるか（7日ごと）
+WORKFLOWS = ('post.yml', 'post-gkc.yml')     # @gunma_edu_work、@gkc_ht の順
+TOKENS = {'GEW_IG_ACCESS_TOKEN': 'エデュワーク', 'IG_ACCESS_TOKEN': '家庭教師センター'}
 README = 'https://github.com/%s#readme' % REPO
 
 
@@ -34,9 +36,9 @@ def gh(*args):
     return r.stdout
 
 
-def runs():
-    return json.loads(gh('run', 'list', '--repo', REPO, '--workflow', 'post.yml', '--limit', '60',
-                         '--json', 'databaseId,status,conclusion,createdAt,url'))
+def runs(workflow):
+    return json.loads(gh('run', 'list', '--repo', REPO, '--workflow', workflow, '--limit', '60',
+                         '--json', 'databaseId,status,conclusion,createdAt,url,workflowName'))
 
 
 def new_failures(items, last_id):
@@ -45,10 +47,16 @@ def new_failures(items, last_id):
             and r['conclusion'] not in ('success', 'skipped', 'cancelled')]
 
 
-def token_deadline(secrets):
+def seen_until(items):
+    """ここまでは見終わった、という番号。動いている途中のものがあれば、その手前まで"""
+    busy = [r['databaseId'] for r in items if r['status'] != 'completed']
+    return min(busy) - 1 if busy else max(r['databaseId'] for r in items)
+
+
+def token_deadline(secrets, name):
     """Secret を入れた日＋60日。入れ直せば自動で延びる"""
     for s in secrets:
-        if s['name'] == 'GEW_IG_ACCESS_TOKEN':
+        if s['name'] == name:
             return dt.date.fromisoformat(s['updatedAt'][:10]) + dt.timedelta(days=TOKEN_DAYS)
     return None
 
@@ -60,18 +68,22 @@ def should_warn(today, deadline, last_sent):
 
 
 def warn_expiry(today):
-    deadline = token_deadline(json.loads(gh('secret', 'list', '--repo', REPO, '--json', 'name,updatedAt')))
-    last = None
+    secrets = json.loads(gh('secret', 'list', '--repo', REPO, '--json', 'name,updatedAt'))
+    sent = {}
     if os.path.exists(EXPIRY):
         with open(EXPIRY) as f:
-            last = dt.date.fromisoformat(json.load(f)['sent'])
-    if not should_warn(today, deadline, last):
-        return
-    mail('【要対応】エデュワークのインスタのトークンが %d/%d ごろ切れます' % (deadline.month, deadline.day),
-         'トークンを作り直して登録してください（5分ほど）。切れると自動投稿が止まります。\n\n手順（つなぎ方の「作り直すとき」）: %s' % README)
-    with open(EXPIRY, 'w') as f:
-        json.dump({'sent': today.isoformat()}, f)
-    log('トークンの期限を知らせました')
+            sent = json.load(f)
+    for name, label in TOKENS.items():
+        deadline = token_deadline(secrets, name)
+        last = dt.date.fromisoformat(sent[name]) if name in sent else None
+        if not should_warn(today, deadline, last):
+            continue
+        mail('【要対応】%sのインスタのトークンが %d/%d ごろ切れます' % (label, deadline.month, deadline.day),
+             'トークンを作り直して登録してください（5分ほど）。切れると自動投稿が止まります。\n\n手順（つなぎ方の「作り直すとき」）: %s' % README)
+        sent[name] = today.isoformat()
+        with open(EXPIRY, 'w') as f:
+            json.dump(sent, f)
+        log('トークンの期限を知らせました: %s' % label)
 
 
 def mail(subject, body):
@@ -88,6 +100,18 @@ def mail(subject, body):
         s.send_message(m)
 
 
+def run_workflow(workflow):
+    """起動して、終わるまで待つ。直近の実行の一覧を返す"""
+    before = max([r['databaseId'] for r in runs(workflow)] or [0])
+    gh('workflow', 'run', workflow, '--repo', REPO, *(['-f', 'mode=post'] if workflow == 'post-gkc.yml' else []))
+    for _ in range(80):                       # 最大20分待つ
+        time.sleep(15)
+        items = runs(workflow)
+        if any(r['databaseId'] > before for r in items) and all(r['status'] == 'completed' for r in items):
+            return items
+    raise RuntimeError('20分待っても実行が終わりません')
+
+
 def main():
     if '--test-mail' in sys.argv:
         mail('【テスト】エデュワークのインスタ自動投稿', '失敗したときは、このアドレスに届きます。')
@@ -101,37 +125,38 @@ def main():
         warn_expiry(dt.date.today())
     except Exception as e:                   # 期限の確認でつまずいても、投稿は進める
         log('トークンの期限を確かめられませんでした: %s' % e)
-    try:
-        before = max([r['databaseId'] for r in runs()] or [0])
-        last = before
-        if os.path.exists(STATE):
-            with open(STATE) as f:
-                last = json.load(f)['last_id']
-        gh('workflow', 'run', 'post.yml', '--repo', REPO)
-        log('起動しました')
-        items = []
-        for _ in range(80):                  # 最大20分待つ
-            time.sleep(15)
-            items = runs()
-            if any(r['databaseId'] > before for r in items) and all(r['status'] == 'completed' for r in items):
-                break
-        else:
-            raise RuntimeError('20分待っても実行が終わりません')
-        bad = new_failures(items, last)
-    except Exception as e:
-        log('起動できませんでした: %s' % e)
-        mail('【要確認】エデュワークのインスタ自動投稿を起動できません', '%s\n\n直し方: %s' % (e, README))
+    last = None
+    if os.path.exists(STATE):
+        with open(STATE) as f:
+            last = json.load(f)['last_id']
+    items, errors = [], []
+    for wf in WORKFLOWS:                      # 記録の書き込みがぶつからないよう、1つずつ終わるのを待つ
+        try:
+            items += run_workflow(wf)
+            log('%s を起動しました' % wf)
+        except Exception as e:                # 片方でつまずいても、もう片方は動かす
+            errors.append('%s: %s' % (wf, e))
+    if not errors:
+        items = [r for wf in WORKFLOWS for r in runs(wf)]   # 待っている間に増えた分も見る
+    if errors:
+        log('起動できませんでした: %s' % ' / '.join(errors))
+        mail('【要確認】インスタの自動投稿を起動できません', '%s\n\n直し方: %s' % ('\n'.join(errors), README))
+    if items:
+        seen = seen_until(items)
+        bad = new_failures(items, seen if last is None else last)
+        if bad:
+            log('失敗 %d件' % len(bad))
+            mail('【要確認】インスタの自動投稿が失敗しました',
+                 '自動ではやり直しません。先にアプリで、実際に出ていないかを確かめてください。\n\n%s\n\n直し方: %s'
+                 % ('\n'.join('%s %s' % (r['workflowName'], r['url']) for r in bad), README))
+        elif not errors:
+            log('問題なし')
+        if not errors:                        # 見られなかった分があるときは、次にもう一度見る
+            os.makedirs(os.path.dirname(STATE), exist_ok=True)
+            with open(STATE, 'w') as f:       # メールを送れたあとに記録する
+                json.dump({'last_id': seen}, f)
+    if errors:
         raise SystemExit(1)
-    if bad:
-        log('失敗 %d件' % len(bad))
-        mail('【要確認】エデュワークのインスタ投稿が失敗しました',
-             '自動ではやり直しません。先にアプリで、実際に出ていないかを確かめてください。\n\n%s\n\n直し方: %s'
-             % ('\n'.join(r['url'] for r in bad), README))
-    else:
-        log('問題なし')
-    os.makedirs(os.path.dirname(STATE), exist_ok=True)
-    with open(STATE, 'w') as f:              # メールを送れたあとに記録する
-        json.dump({'last_id': max(r['databaseId'] for r in items)}, f)
 
 
 if __name__ == '__main__':

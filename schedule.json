@@ -86,5 +86,29 @@
     "post": "EW8_hoshino-short1",
     "approved": true,
     "memo": "先生インタビューのリール：迷っている大学生へ（2026-12-24 承認）"
+  },
+  {
+    "account": "gkc_ht",
+    "date": "2026-12-27",
+    "time": "20:00",
+    "post": "GKC2_first-step",
+    "approved": true,
+    "memo": "ご家庭向け：勉強のやる気、出ないのはどうして？（2026-12-24 承認）"
+  },
+  {
+    "account": "gkc_ht",
+    "date": "2026-12-30",
+    "time": "20:00",
+    "post": "GKC3_trial-lesson",
+    "approved": true,
+    "memo": "ご家庭向け：無料体験授業、当日は何をするの？（2026-12-24 承認）"
+  },
+  {
+    "account": "gkc_ht",
+    "date": "2027-01-03",
+    "time": "20:00",
+    "post": "GKC4_private-hs-cost",
+    "approved": true,
+    "memo": "ご家庭向け：私立高校の学費、いまはどれくらい？（2026-12-24 承認）"
   }
 ]
