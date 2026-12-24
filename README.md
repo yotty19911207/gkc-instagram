@@ -127,3 +127,9 @@ cp mac/run_and_watch.py ~/Library/Application\ Support/gkc-instagram/ && cp mac/
 2. gew_poster の「アセットを割り当てる」で、**アプリ gew_poster と @gunma_edu_work の両方**を割り当てる。忘れると `does not exist` になる（トークンは割り当てた後に作る）
 
 トークンはチャットやファイルに貼らない。
+
+## @gkc_ht（ご家庭向け）
+
+- `post-gkc.yml` を手動で動かしたときだけ投稿する。定時には動かない。`schedule.json` の `account` は `gkc_ht` にする
+- 確認だけ：`gh workflow run post-gkc.yml -f mode=verify`／投稿：`gh workflow run post-gkc.yml -f mode=post`
+- Secret は `IG_USER_ID`、`IG_ACCESS_TOKEN`（ポートフォリオ「群馬県家庭教師センター」の gkc_poster）。**トークンの期限は 2027-01-04 14:06**
