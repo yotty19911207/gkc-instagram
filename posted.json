@@ -54,5 +54,11 @@
     "status": "published",
     "media_id": "18114078095528426",
     "published_at": "2026-12-24 23:34"
+  },
+  {
+    "post": "GKC2_first-step",
+    "scheduled": "2026-12-27 20:00",
+    "started_at": "2026-12-27 20:05",
+    "status": "publishing"
   }
 ]
