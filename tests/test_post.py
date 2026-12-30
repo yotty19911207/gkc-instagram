@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import post
 
 JST = post.JST
-ENV = {'IG_ACCESS_TOKEN': 't', 'IG_USER_ID': '1', 'IMAGE_BASE_URL': 'https://example.com', 'COMMIT_HOOK': ''}
+ENV = {'IG_ACCESS_TOKEN': 't', 'IG_USER_ID': '1', 'IMAGE_BASE_URL': 'https://raw.githubusercontent.com/o/r/abc', 'COMMIT_HOOK': ''}
 
 
 def entry(**kw):
@@ -73,23 +73,22 @@ class Run(unittest.TestCase):
 
         def api(method, path, params, token):
             self.calls.append((method, path, params))
+            if fail_upload and path.endswith('/media'):
+                raise RuntimeError('だめ')
             if params.get('fields') == 'username':
                 return {'username': username}
             if params.get('fields') == 'status_code':
                 return {'status_code': 'FINISHED'}
             return {'id': '99'}
 
-        up = mock.Mock(side_effect=RuntimeError('だめ') if fail_upload else None)
-        with mock.patch.object(post, 'api', api), mock.patch.object(post, 'upload_video', up), \
+        with mock.patch.object(post, 'api', api), \
                 mock.patch.object(sys, 'argv', ['post.py', '--now', now]):
             post.main()
-        return up
 
     def test_リールを出す(self):
-        up = self.run_main('2027-01-05T20:05')
+        self.run_main('2027-01-05T20:05')
         media = [c for c in self.calls if c[1].endswith('/1/media')][0][2]
-        self.assertEqual((media['media_type'], media['upload_type'], media['caption']), ('REELS', 'resumable', '本文'))
-        self.assertEqual(up.call_count, 1)
+        self.assertEqual((media['media_type'], media['video_url'], media['caption']), ('REELS', 'https://cdn.jsdelivr.net/gh/o/r@abc/posts/%s/video.mp4' % self.posted()[0]['post'], '本文'))
         self.assertEqual(self.posted()[0]['status'], 'published')
 
     def test_別アカウントのトークンなら何も出さず記録もしない(self):

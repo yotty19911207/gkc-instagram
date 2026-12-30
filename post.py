@@ -24,7 +24,7 @@ posts/<投稿ID>/ に video.mp4 があればリール、なければ JPEG のカ
   IG_API_VERSION    省略時 v27.0
   IG_GRAPH_HOST     省略時 graph.facebook.com（Instagramログインのトークンを使うときだけ graph.instagram.com）
 """
-import argparse, datetime as dt, json, os, struct, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, datetime as dt, json, os, re, struct, sys, time, urllib.error, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JST = dt.timezone(dt.timedelta(hours=9))
@@ -35,7 +35,7 @@ ACCOUNT = os.environ.get('IG_ACCOUNT') or 'gunma_edu_work'   # 投稿先。こ�
 if ACCOUNT not in ('gunma_edu_work', 'gkc_ht'):
     raise SystemExit('知らない投稿先です: %s' % ACCOUNT)
 VIDEO = 'video.mp4'
-MAX_VIDEO = 95 * 1024 * 1024           # GitHub に置けるファイルの上限（100MB）より少し小さく
+MAX_VIDEO = 19 * 1024 * 1024           # jsDelivr が配れるファイルの上限（20MB）より少し小さく
 MAX_ITEMS = 20                         # カルーセルの上限（Meta の仕様）
 MAX_CAPTION = 2200                     # キャプションの上限（Meta の仕様）
 
@@ -210,24 +210,19 @@ def wait_finished(cid, token, ver, tries=10, interval=30):
         if st == 'FINISHED':
             return
         if st in ('ERROR', 'EXPIRED'):
-            raise RuntimeError('コンテナ %s の状態が %s です' % (cid, st))
+            why = api('GET', '%s/%s' % (ver, cid), {'fields': 'status'}, token).get('status')
+            raise RuntimeError('コンテナ %s の状態が %s です: %s' % (cid, st, why))
         time.sleep(interval)
     raise RuntimeError('コンテナ %s の準備が終わりません' % cid)
 
 
-def upload_video(cid, path, token, ver):
-    """動画を Meta に直接送る（公開URLは使わない）"""
-    with open(path, 'rb') as f:
-        data = f.read()
-    req = urllib.request.Request('https://rupload.facebook.com/ig-api-upload/%s/%s' % (ver, cid), data=data, method='POST', headers={
-        'Authorization': 'OAuth ' + token, 'offset': '0', 'file_size': str(len(data)), 'Content-Type': 'application/octet-stream'})
-    try:
-        with urllib.request.urlopen(req, timeout=300) as r:
-            res = json.loads(r.read().decode())
-    except urllib.error.HTTPError as e:
-        raise RuntimeError('動画のアップロードが失敗しました: %s %s' % (e.code, e.read().decode(errors='replace')))
-    if not res.get('success'):
-        raise RuntimeError('動画のアップロードが失敗しました: %s' % json.dumps(res, ensure_ascii=False))
+def video_url(pid, base_url):
+    """動画の公開URL。GitHub の raw は動画の種類を video/mp4 と返さないので、同じ公開リポジトリを配る jsDelivr を使う。
+    直接アップロード（upload_type=resumable）は Facebook Login for Business のアプリ専用で、2026-12-30 に失敗した"""
+    m = re.fullmatch(r'https://raw\.githubusercontent\.com/([^/]+/[^/]+)/([^/]+)', base_url.rstrip('/'))
+    if not m:
+        raise RuntimeError('IMAGE_BASE_URL から動画のURLを作れません')
+    return 'https://cdn.jsdelivr.net/gh/%s@%s/posts/%s/%s' % (m.group(1), m.group(2), urllib.parse.quote(pid), VIDEO)
 
 
 def check_account(token, user_id, ver):
@@ -241,11 +236,10 @@ def publish(entry, token, user_id, base_url, ver):
     pid = entry['post']
     d, imgs, caption = post_files(pid)
     if is_reel(pid):
-        params = {'media_type': 'REELS', 'upload_type': 'resumable', 'caption': caption, 'share_to_feed': 'true'}
+        params = {'media_type': 'REELS', 'video_url': video_url(pid, base_url), 'caption': caption, 'share_to_feed': 'true'}
         if entry.get('thumb_ms') is not None:
             params['thumb_offset'] = str(entry['thumb_ms'])
         cid = api('POST', '%s/%s/media' % (ver, user_id), params, token)['id']
-        upload_video(cid, os.path.join(d, VIDEO), token, ver)
         wait_finished(cid, token, ver, tries=20)
         return api('POST', '%s/%s/media_publish' % (ver, user_id), {'creation_id': cid}, token)['id']
     urls = ['%s/posts/%s/%s' % (base_url.rstrip('/'), urllib.parse.quote(pid), urllib.parse.quote(im)) for im in imgs]

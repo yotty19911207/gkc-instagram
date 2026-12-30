@@ -54,7 +54,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.gew.instagram-trigge
 ## しくみ
 
 ```
-posts/<投稿ID>/video.mp4 + caption.txt        リール（MP4、H.264/HEVC、+faststart、95MBまで）
+posts/<投稿ID>/video.mp4 + caption.txt        リール（MP4、H.264/HEVC、+faststart、19MBまで。公開URL（jsDelivr）を Meta に渡す）
 posts/<投稿ID>/01.jpg, 02.jpg, … + caption.txt  カルーセル（JPEG、1080×1350、20枚まで）
 schedule.json    いつ、どこに、どれを出すか（account・approved が条件を満たすものだけ）
 posted.json      投稿した記録（Actions が書き込む）
