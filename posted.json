@@ -67,6 +67,7 @@
     "post": "EW5_hoshino-short3",
     "scheduled": "2026-12-29 20:00",
     "started_at": "2026-12-30 19:29",
-    "status": "publishing"
+    "status": "failed",
+    "error": "動画のアップロードが失敗しました: 400 {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}"
   }
 ]
