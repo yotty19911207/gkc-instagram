@@ -62,5 +62,11 @@
     "status": "published",
     "media_id": "18122426278818382",
     "published_at": "2026-12-27 20:06"
+  },
+  {
+    "post": "EW5_hoshino-short3",
+    "scheduled": "2026-12-29 20:00",
+    "started_at": "2026-12-30 19:29",
+    "status": "publishing"
   }
 ]
