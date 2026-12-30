@@ -78,5 +78,11 @@
     "status": "published",
     "media_id": "18139194682599671",
     "published_at": "2026-12-30 19:33"
+  },
+  {
+    "post": "GKC3_trial-lesson",
+    "scheduled": "2026-12-30 20:00",
+    "started_at": "2026-12-30 20:05",
+    "status": "publishing"
   }
 ]
